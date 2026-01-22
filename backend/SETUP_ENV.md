@@ -28,6 +28,24 @@ JWT_SECRET=c6f1c4f54709a43ae9150350d387b1bdb1fbe691fae1972e5b62d003e321aded
 JWT_EXPIRES_IN=7d
 ```
 
+## Razorpay (Payments)
+
+If you want to enable Razorpay payments (UPI / cards / wallets), add the following to your `backend/.env` file:
+
+```env
+# Razorpay API keys
+RAZORPAY_KEY_ID=your_razorpay_key_id
+RAZORPAY_KEY_SECRET=your_razorpay_key_secret
+
+# Optional: webhook secret (configure this in Razorpay dashboard and set the same value here)
+RAZORPAY_WEBHOOK_SECRET=your_razorpay_webhook_secret
+```
+
+Notes:
+- The backend exposes endpoints under `/api/payments/razorpay/*` to create orders, verify payment signatures from the frontend, and receive webhooks.
+- For secure webhook verification set `RAZORPAY_WEBHOOK_SECRET` in the dashboard and in this `.env`.
+- Amounts should be passed in rupees from the frontend; the backend converts to paise before calling Razorpay.
+
 ## Generate New JWT Secret
 
 To generate a new secure JWT secret (32+ characters):

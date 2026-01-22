@@ -23,7 +23,8 @@ export interface AuthContextType extends AuthState {
     password: string,
     name: string,
     role: 'CUSTOMER' | 'MERCHANT',
-    phone?: string
+    phone: string,
+    tempToken: string
   ) => Promise<void>
 
   logout: () => void
@@ -114,7 +115,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     password: string,
     name: string,
     role: 'CUSTOMER' | 'MERCHANT',
-    phone?: string
+    phone: string,
+    tempToken: string
   ) => {
     try {
       const response = await api.post('/auth/register', {
@@ -123,6 +125,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         name,
         role,
         phone,
+        tempToken,
       })
 
       const { user, token } = response.data as {

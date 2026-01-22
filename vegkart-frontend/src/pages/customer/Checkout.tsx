@@ -1,8 +1,14 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { useCart } from '../../contexts/CartContext'
 import api from '../../utils/api'
+
+declare global {
+  interface Window {
+    Razorpay: any
+  }
+}
 
 export const CustomerCheckout = () => {
   const { token } = useAuth()
@@ -22,6 +28,82 @@ export const CustomerCheckout = () => {
 
   const deliveryFee = 30 // Backend adds this automatically
   const finalTotal = total + deliveryFee
+
+  // Load Razorpay script
+  useEffect(() => {
+    const script = document.createElement('script')
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.async = true
+    document.body.appendChild(script)
+  }, [])
+
+  const handleRazorpayPayment = async (orderId: string, razorpayOrderId: string) => {
+    try {
+      const options = {
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+        order_id: razorpayOrderId,
+        amount: Math.round(finalTotal * 100),
+        currency: 'INR',
+        name: 'AgriConnect',
+        description: 'Order Payment',
+        handler: async (response: any) => {
+          // Payment successful, verify signature
+          try {
+            const verifyResponse = await api.post('/payments/razorpay/verify', {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              orderId: orderId,
+            })
+
+            if (verifyResponse.data.success) {
+              clearCart()
+              navigate('/customer/orders')
+            } else {
+              setError('Payment verification failed')
+            }
+          } catch (err) {
+            console.error('Payment verification error:', err)
+            setError('Payment verification failed. Please contact support.')
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            // User closed payment modal without completing payment
+            setError('Payment cancelled. Returning to cart.')
+            setTimeout(() => {
+              navigate('/customer/cart')
+            }, 1500)
+          },
+        },
+        prefill: {
+          name: 'Customer',
+          email: 'customer@example.com',
+          contact: '9999999999',
+        },
+        theme: {
+          color: '#059669',
+        },
+      }
+
+      const razorpay = new window.Razorpay(options)
+      razorpay.on('payment.failed', (response: any) => {
+        // Payment failed
+        console.error('Payment failed:', response.error)
+        setError(`Payment failed: ${response.error.description}`)
+        setTimeout(() => {
+          navigate('/customer/cart')
+        }, 2000)
+      })
+      razorpay.open()
+    } catch (err) {
+      console.error('Razorpay error:', err)
+      setError('Failed to open payment gateway')
+      setTimeout(() => {
+        navigate('/customer/cart')
+      }, 1500)
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -53,8 +135,31 @@ export const CustomerCheckout = () => {
       )
 
       if (response.data.success) {
-        clearCart()
-        navigate('/customer/orders')
+        const order = response.data.order
+
+        // If COD, redirect to orders
+        if (formData.paymentMethod === 'COD') {
+          clearCart()
+          navigate('/customer/orders')
+        } else if (formData.paymentMethod === 'RAZORPAY') {
+          // Create Razorpay order
+          const razorpayResponse = await api.post<{ success: boolean; order: any }>(
+            '/payments/razorpay/create-order',
+            {
+              amount: finalTotal,
+              currency: 'INR',
+              receipt: `order_${order._id}`,
+              orderId: order._id,
+            }
+          )
+
+          if (razorpayResponse.data.success) {
+            // Open Razorpay checkout
+            await handleRazorpayPayment(order._id, razorpayResponse.data.order.id)
+          } else {
+            setError('Failed to create payment order')
+          }
+        }
       } else {
         setError('Failed to place order')
       }

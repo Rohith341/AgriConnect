@@ -7,6 +7,7 @@ import authRoutes from './routes/authRoutes'
 import productRoutes from './routes/productRoutes'
 import orderRoutes from './routes/orderRoutes'
 import merchantRoutes from './routes/merchantRoutes'
+import paymentRoutes from './routes/paymentRoutes'
 import { errorHandler, notFound } from './middleware/errorHandler'
 
 dotenv.config()
@@ -86,6 +87,7 @@ app.use('/api/auth', authRoutes)
 app.use('/api/products', productRoutes)
 app.use('/api/orders', orderRoutes)
 app.use('/api/merchant', merchantRoutes) // Fixed: /merchant (singular) to match frontend
+app.use('/api/payments', paymentRoutes)
 
 // Error handling middleware (must be last)
 app.use(notFound)

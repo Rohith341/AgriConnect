@@ -9,11 +9,27 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d'
 // Register new user
 export const register = async (req: Request, res: Response) => {
   try {
-    const { email, password, name, role, phone } = req.body
+    const { email, password, name, role, phone, tempToken } = req.body
 
     // Validation
-    if (!email || !password || !name || !role) {
+    if (!email || !password || !name || !role || !phone) {
       return res.status(400).json({ message: 'Missing required fields' })
+    }
+
+    // Verify OTP was completed using tempToken
+    if (!tempToken) {
+      return res.status(400).json({ message: 'Phone number verification required' })
+    }
+
+    // Verify temp token
+    let decodedToken: any
+    try {
+      decodedToken = jwt.verify(tempToken, JWT_SECRET)
+      if (!decodedToken.verified || decodedToken.phone !== phone) {
+        return res.status(400).json({ message: 'Invalid or expired verification token' })
+      }
+    } catch (err) {
+      return res.status(400).json({ message: 'Invalid or expired verification token' })
     }
 
     if (!['CUSTOMER', 'MERCHANT'].includes(role)) {
@@ -25,9 +41,11 @@ export const register = async (req: Request, res: Response) => {
     }
 
     // Check if user already exists
-    const existingUser = await User.findOne({ email: email.toLowerCase() })
+    const existingUser = await User.findOne({
+      $or: [{ email: email.toLowerCase() }, { phone }],
+    })
     if (existingUser) {
-      return res.status(400).json({ message: 'User already exists with this email' })
+      return res.status(400).json({ message: 'User already exists with this email or phone' })
     }
 
     // Hash password manually
@@ -40,7 +58,7 @@ export const register = async (req: Request, res: Response) => {
       password: hashedPassword,
       name,
       role,
-      phone: phone || undefined,
+      phone,
     })
 
     await user.save()
