@@ -1,21 +1,26 @@
 import { useState, useEffect } from 'react'
-import { ProductCard } from '../../components/ProductCard'
-import { ProductModal } from '../../components/ProductModal'
-import type { Product } from '../../types'
-import { useAuth } from '../../contexts/AuthContext'
+import type { Product, UnitType } from '../../types'
 import { useCart } from '../../contexts/CartContext'
+import { AddToCartModal } from '../../components/AddToCartModal'
 import api from '../../utils/api'
 
 export const CustomerProducts = () => {
-  const { token } = useAuth()
   const { addToCart } = useCart()
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
-  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [addingToCart, setAddingToCart] = useState<string | null>(null)
+  const [modalState, setModalState] = useState<{
+    isOpen: boolean
+    product: Product | null
+    selectedUnit: UnitType | null
+  }>({
+    isOpen: false,
+    product: null,
+    selectedUnit: null
+  })
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -61,21 +66,36 @@ export const CustomerProducts = () => {
     return () => clearTimeout(timer)
   }, [selectedCategory, searchQuery])
 
-  const handleAddToCart = (product: Product, unit: string, quantity: number) => {
-    addToCart(product, unit as any, quantity)
+  const openAddToCartModal = (product: Product, unit: UnitType) => {
+    setModalState({
+      isOpen: true,
+      product,
+      selectedUnit: unit
+    })
   }
 
-  const handleProductClick = (product: Product) => {
-    setSelectedProduct(product)
-    setIsModalOpen(true)
+  const closeModal = () => {
+    setModalState({
+      isOpen: false,
+      product: null,
+      selectedUnit: null
+    })
+  }
+
+  const handleModalAddToCart = (product: Product, unit: UnitType, quantity: number) => {
+    const cartKey = `${product._id}-${unit}`
+    setAddingToCart(cartKey)
+    
+    addToCart(product, unit, quantity)
+    
+    // Reset the loading state after a short delay
+    setTimeout(() => {
+      setAddingToCart(null)
+    }, 500)
   }
 
   // Get unique categories from products for filter buttons
   const categories = ['all', ...Array.from(new Set(products.map((p) => p.category)))]
-  
-  // Products are already filtered by API, but we can do client-side category filter if needed
-  // Since API handles category filtering, we can use products directly
-  const displayedProducts = products
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50/30 to-slate-50">
@@ -137,7 +157,7 @@ export const CustomerProducts = () => {
               <p className="text-sm sm:text-base text-slate-500">Loading fresh produce...</p>
             </div>
           </div>
-        ) : displayedProducts.length === 0 ? (
+        ) : products.length === 0 ? (
           <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-8 sm:p-12 md:p-16 text-center">
             <svg className="w-12 h-12 sm:w-16 sm:h-16 mx-auto text-slate-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -146,31 +166,121 @@ export const CustomerProducts = () => {
             <p className="text-sm sm:text-base text-slate-600">Try adjusting your search or filters.</p>
           </div>
         ) : (
-          <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {displayedProducts.map((product) => (
+          <div className="grid gap-3 sm:gap-4 md:gap-6 grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {products.map((product) => (
               <div
                 key={product._id}
-                onClick={() => handleProductClick(product)}
-                className="cursor-pointer transform transition-transform hover:scale-105 active:scale-95 touch-manipulation"
+                className="bg-white rounded-xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden group border border-slate-100 hover:border-emerald-200"
               >
-                <ProductCard
-                  product={product}
-                  onAddToCart={handleAddToCart}
-                  showMerchantName={true}
-                />
+                {/* Product Image */}
+                <div className="aspect-square w-full bg-gradient-to-br from-emerald-50 to-emerald-100 overflow-hidden relative">
+                  <img
+                    src={product.imageUrl || `https://via.placeholder.com/300?text=${encodeURIComponent(product.name)}`}
+                    alt={product.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    loading="lazy"
+                  />
+                  {product.stock === 0 && (
+                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center">
+                      <span className="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">Out of Stock</span>
+                    </div>
+                  )}
+                  {product.stock > 0 && product.stock <= 5 && (
+                    <div className="absolute top-2 right-2 bg-yellow-400 text-yellow-900 px-2 py-1 rounded-full text-xs font-bold">
+                      Only {product.stock} left
+                    </div>
+                  )}
+                </div>
+
+                {/* Product Details */}
+                <div className="p-3 sm:p-4">
+                  {/* Merchant Name */}
+                  <p className="text-xs text-slate-500 mb-1 truncate">{product.merchantName}</p>
+
+                  {/* Product Name */}
+                  <h3 className="font-semibold text-sm sm:text-base text-slate-900 mb-1 line-clamp-2">{product.name}</h3>
+
+                  {/* Category Badge */}
+                  <div className="mb-2">
+                    <span className="inline-block bg-emerald-50 text-emerald-700 text-xs px-2 py-1 rounded-full font-medium">
+                      {product.category}
+                    </span>
+                  </div>
+
+                  {/* Price & Stock */}
+                  <div className="mb-3">
+                    <div className="flex items-baseline gap-1 mb-1">
+                      <span className="text-lg sm:text-xl font-bold text-emerald-600">₹{product.pricePerUnit[0]?.price}</span>
+                      <span className="text-xs text-slate-500">/{product.pricePerUnit[0]?.unit}</span>
+                    </div>
+                    <p className={`text-xs font-medium ${
+                      product.stock > 10 ? 'text-emerald-600' : product.stock > 5 ? 'text-yellow-600' : product.stock > 0 ? 'text-orange-600' : 'text-red-600'
+                    }`}>
+                      {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
+                    </p>
+                  </div>
+
+                  {/* Add to Cart Buttons */}
+                  <div className="space-y-1.5">
+                    {product.pricePerUnit.slice(0, 2).map((priceOption) => {
+                      const cartKey = `${product._id}-${priceOption.unit}`
+                      const isAdding = addingToCart === cartKey
+                      
+                      return (
+                        <button
+                          key={priceOption.unit}
+                          onClick={() => openAddToCartModal(product, priceOption.unit)}
+                          disabled={product.stock === 0 || isAdding}
+                          className={`w-full rounded-lg py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-all transform hover:scale-105 active:scale-95 ${
+                            product.stock === 0 || isAdding
+                              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                              : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm hover:shadow-md'
+                          }`}
+                        >
+                          {isAdding ? (
+                            <span className="flex items-center justify-center gap-1">
+                              <svg className="animate-spin h-3 w-3" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                              </svg>
+                              Adding...
+                            </span>
+                          ) : (
+                            `Add ${priceOption.unit} - ₹${priceOption.price}`
+                          )}
+                        </button>
+                      )
+                    })}
+                    {product.pricePerUnit.length > 2 && (
+                      <button
+                        disabled={product.stock === 0}
+                        className={`w-full rounded-lg py-1.5 text-xs font-medium border-2 transition-all ${
+                          product.stock === 0
+                            ? 'border-gray-200 text-gray-400 cursor-not-allowed'
+                            : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                        }`}
+                      >
+                        +{product.pricePerUnit.length - 2} more options
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {/* Product Modal */}
-      <ProductModal
-        product={selectedProduct}
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onAddToCart={handleAddToCart}
-      />
+      {/* Add to Cart Modal */}
+      {modalState.product && modalState.selectedUnit && (
+        <AddToCartModal
+          isOpen={modalState.isOpen}
+          onClose={closeModal}
+          product={modalState.product}
+          selectedUnit={modalState.selectedUnit}
+          onAddToCart={handleModalAddToCart}
+        />
+      )}
     </div>
   )
 }

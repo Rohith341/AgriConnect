@@ -72,6 +72,7 @@ export const CartProvider = ({ children }: CartProviderProps) => {
           unit,
           quantity,
           price: unitPrice.price,
+          quality: 'STANDARD',
         },
       ]
     })

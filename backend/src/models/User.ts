@@ -8,6 +8,9 @@ export interface IUser extends Document {
   role: 'CUSTOMER' | 'MERCHANT' | 'ADMIN'
   phone?: string
   isActive: boolean
+  isVerified: boolean
+  resetPasswordToken?: string
+  resetPasswordExpire?: Date
   createdAt: Date
   updatedAt: Date
   comparePassword(candidatePassword: string): Promise<boolean>
@@ -18,6 +21,7 @@ const UserSchema = new Schema<IUser>(
     email: {
       type: String,
       required: true,
+      unique: true,
       lowercase: true,
       trim: true,
     },
@@ -46,6 +50,18 @@ const UserSchema = new Schema<IUser>(
       type: Boolean,
       default: true,
     },
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+    resetPasswordToken: {
+      type: String,
+      select: false, // Don't return token by default
+    },
+    resetPasswordExpire: {
+      type: Date,
+      select: false, // Don't return expiry by default
+    },
   },
   {
     timestamps: true,
@@ -73,7 +89,7 @@ UserSchema.methods.comparePassword = async function (candidatePassword: string):
 }
 
 // Index for faster queries
-UserSchema.index({ email: 1 })
+// Note: email index is already created by unique: true, so we don't need to add it again
 UserSchema.index({ role: 1 })
 
 export const User = mongoose.model<IUser>('User', UserSchema)

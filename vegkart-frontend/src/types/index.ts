@@ -18,6 +18,7 @@ export interface AuthState {
 
 // Product Types
 export type UnitType = '100g' | '250g' | '500g' | '1kg' | 'custom'
+export type QualityType = 'PREMIUM' | 'STANDARD' | 'ECONOMY'
 
 export interface Product {
   _id: string
@@ -44,6 +45,7 @@ export interface CartItem {
   unit: UnitType
   quantity: number
   price: number
+  quality: 'STANDARD' // Always standard now
 }
 
 export interface Cart {
@@ -66,6 +68,7 @@ export interface Order {
     unit: UnitType
     quantity: number
     price: number
+    quality: 'STANDARD'
   }[]
   totalAmount: number
   paymentMethod: 'RAZORPAY' | 'COD'

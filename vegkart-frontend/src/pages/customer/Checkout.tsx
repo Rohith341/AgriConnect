@@ -39,8 +39,10 @@ export const CustomerCheckout = () => {
 
   const handleRazorpayPayment = async (orderId: string, razorpayOrderId: string) => {
     try {
+      const razorpayKeyId = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_S8StlVmjE9X7Ux'
+      
       const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+        key: razorpayKeyId,
         order_id: razorpayOrderId,
         amount: Math.round(finalTotal * 100),
         currency: 'INR',
@@ -48,6 +50,7 @@ export const CustomerCheckout = () => {
         description: 'Order Payment',
         handler: async (response: any) => {
           // Payment successful, verify signature
+          console.log('Payment successful response:', response)
           try {
             const verifyResponse = await api.post('/payments/razorpay/verify', {
               razorpay_order_id: response.razorpay_order_id,
@@ -55,15 +58,24 @@ export const CustomerCheckout = () => {
               razorpay_signature: response.razorpay_signature,
               orderId: orderId,
             })
+            
+            console.log('Verification response:', verifyResponse.data)
 
             if (verifyResponse.data.success) {
-              clearCart()
-              navigate('/customer/orders')
+              console.log('Payment verified successfully')
+              // Show success message before redirecting
+              setError('Payment successful! Redirecting to orders...')
+              setTimeout(() => {
+                clearCart()
+                navigate('/customer/orders')
+              }, 2000)
             } else {
+              console.error('Payment verification failed:', verifyResponse.data)
               setError('Payment verification failed')
             }
-          } catch (err) {
+          } catch (err: any) {
             console.error('Payment verification error:', err)
+            console.error('Error response:', err.response?.data)
             setError('Payment verification failed. Please contact support.')
           }
         },
@@ -95,6 +107,16 @@ export const CustomerCheckout = () => {
           navigate('/customer/cart')
         }, 2000)
       })
+      
+      // Check if Razorpay is properly loaded
+      if (!window.Razorpay) {
+        setError('Payment gateway failed to load. Please refresh the page and try again.')
+        setTimeout(() => {
+          navigate('/customer/cart')
+        }, 2000)
+        return
+      }
+      
       razorpay.open()
     } catch (err) {
       console.error('Razorpay error:', err)
@@ -188,12 +210,16 @@ export const CustomerCheckout = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50/30 to-slate-50">
+    <div className="min-h-screen bg-gradient-to-b from-emerald-50/30 to-slate-50 pb-20 lg:pb-0">
       <div className="mx-auto max-w-4xl px-3 sm:px-4 py-4 sm:py-6 md:py-8">
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-6 sm:mb-8">Checkout</h1>
 
         {error && (
-          <div className="mb-6 rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700">
+          <div className={`mb-6 rounded-lg border p-4 text-sm ${
+            error.includes('successful') 
+              ? 'bg-green-50 border-green-200 text-green-700' 
+              : 'bg-red-50 border-red-200 text-red-700'
+          }`}>
             {error}
           </div>
         )}
@@ -330,8 +356,8 @@ export const CustomerCheckout = () => {
           </div>
 
           <div className="lg:col-span-1">
-            <div className="rounded-xl border-2 border-slate-200 bg-white p-6 sticky top-4 shadow-lg">
-              <h2 className="text-xl font-bold text-slate-900 mb-4">Order Summary</h2>
+            <div className="rounded-xl border-2 border-slate-200 bg-white p-4 sm:p-6 lg:sticky lg:top-4 shadow-lg">
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900 mb-4">Order Summary</h2>
               
               <div className="space-y-2 mb-4 max-h-48 overflow-y-auto">
                 {items.map((item) => (

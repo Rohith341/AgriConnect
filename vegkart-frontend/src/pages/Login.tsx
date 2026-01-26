@@ -122,14 +122,22 @@ export const Login = () => {
             </button>
           </form>
 
-          <div className="mt-6 text-center text-sm text-slate-600">
-            Don&apos;t have an account?{' '}
+          <div className="mt-6 flex items-center justify-between text-sm text-slate-600">
             <Link
-              to={`/signup?role=${formData.role}`}
+              to="/forgot-password"
               className="font-medium text-emerald-600 hover:text-emerald-700"
             >
-              Sign up
+              Forgot password?
             </Link>
+            <span>
+              Don&apos;t have an account?{' '}
+              <Link
+                to={`/signup?role=${formData.role}`}
+                className="font-medium text-emerald-600 hover:text-emerald-700"
+              >
+                Sign up
+              </Link>
+            </span>
           </div>
         </div>
       </div>

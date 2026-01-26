@@ -55,32 +55,47 @@ export const createRazorpayOrder = async (req: Request, res: Response) => {
 export const verifyRazorpayPayment = async (req: Request, res: Response) => {
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature, orderId } = req.body
+    console.log('Payment verification request:', { razorpay_order_id, razorpay_payment_id, orderId })
+    
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      console.log('Missing required fields')
       return res.status(400).json({ success: false, message: 'Missing required fields' })
     }
 
     const key_secret = process.env.RAZORPAY_KEY_SECRET || ''
+    console.log('Using key secret:', key_secret ? 'SET' : 'NOT SET')
+    
     const hmac = crypto.createHmac('sha256', key_secret)
     hmac.update(`${razorpay_order_id}|${razorpay_payment_id}`)
     const generatedSignature = hmac.digest('hex')
+    
+    console.log('Signature verification:', {
+      received: razorpay_signature,
+      generated: generatedSignature,
+      match: generatedSignature === razorpay_signature
+    })
 
     if (generatedSignature === razorpay_signature) {
       // Mark order as PAID in DB
+      console.log('Signature verified, updating order...')
       if (orderId) {
         await Order.findByIdAndUpdate(orderId, {
           paymentStatus: 'PAID',
           razorpayPaymentId: razorpay_payment_id,
         })
+        console.log('Order updated successfully:', orderId)
       } else {
         await Order.findOneAndUpdate(
           { razorpayOrderId: razorpay_order_id },
           { paymentStatus: 'PAID', razorpayPaymentId: razorpay_payment_id }
         )
+        console.log('Order updated by razorpayOrderId:', razorpay_order_id)
       }
 
       return res.json({ success: true, message: 'Payment verified' })
     }
 
+    console.log('Invalid signature')
     return res.status(400).json({ success: false, message: 'Invalid signature' })
   } catch (error: any) {
     console.error('verifyRazorpayPayment error', error)

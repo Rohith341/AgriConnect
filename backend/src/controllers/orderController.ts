@@ -63,6 +63,7 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
         unit: item.unit,
         quantity: item.quantity,
         price: priceUnit.price,
+        quality: 'STANDARD',
       })
     }
 

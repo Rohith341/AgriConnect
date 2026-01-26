@@ -10,6 +10,7 @@ export interface IOrderItem {
   unit: string
   quantity: number
   price: number
+  quality: 'STANDARD'
 }
 
 export interface IDeliveryAddress {
@@ -58,6 +59,11 @@ const OrderItemSchema = new Schema<IOrderItem>(
       type: Number,
       required: true,
       min: 0,
+    },
+    quality: {
+      type: String,
+      enum: ['STANDARD'],
+      default: 'STANDARD',
     },
   },
   { _id: false }

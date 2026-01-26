@@ -8,15 +8,19 @@ import { Navbar } from './components/Navbar'
 import { Landing } from './pages/Landing'
 import { Login } from './pages/Login'
 import { Signup } from './pages/Signup'
+import { ForgotPassword } from './pages/ForgotPassword'
+import { ResetPassword } from './pages/ResetPassword'
 import { CustomerProducts } from './pages/customer/Products'
 import { CustomerCart } from './pages/customer/Cart'
 import { CustomerOrders } from './pages/customer/Orders'
 import { CustomerCheckout } from './pages/customer/Checkout'
+import { CustomerProfile } from './pages/customer/Profile'
 import { MerchantDashboard } from './pages/merchant/Dashboard'
 import { MerchantProducts } from './pages/merchant/Products'
 import { MerchantOrders } from './pages/merchant/Orders'
 import { MerchantAnalytics } from './pages/merchant/Analytics'
 import { FarmerTools } from './pages/merchant/FarmerTools'
+import { MerchantProfile } from './pages/merchant/Profile'
 
 import './index.css'
 
@@ -32,6 +36,8 @@ function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password/:token" element={<ResetPassword />} />
 
             {/* Customer Routes */}
             <Route
@@ -63,6 +69,14 @@ function App() {
               element={
                 <ProtectedRoute allowedRoles={['CUSTOMER']}>
                   <CustomerCheckout />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/customer/profile"
+              element={
+                <ProtectedRoute allowedRoles={['CUSTOMER']}>
+                  <CustomerProfile />
                 </ProtectedRoute>
               }
             />
@@ -105,6 +119,14 @@ function App() {
               element={
                 <ProtectedRoute allowedRoles={['MERCHANT']}>
                   <FarmerTools />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/merchant/profile"
+              element={
+                <ProtectedRoute allowedRoles={['MERCHANT']}>
+                  <MerchantProfile />
                 </ProtectedRoute>
               }
             />

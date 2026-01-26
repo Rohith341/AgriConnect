@@ -6,7 +6,7 @@ import { User } from '../models/User'
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production'
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d'
 
-// Register new user
+// Register new user (without OTP verification)
 export const register = async (req: Request, res: Response) => {
   try {
     const { email, password, name, role, phone, tempToken } = req.body

@@ -60,10 +60,10 @@ export const CustomerOrders = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50/30 to-slate-50">
-      <div className="mx-auto max-w-7xl px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">My Orders</h1>
-          <p className="text-lg text-slate-600">Track your vegetable orders</p>
+      <div className="mx-auto max-w-7xl px-3 sm:px-4 py-4 sm:py-6 md:py-8">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-1 sm:mb-2">My Orders</h1>
+          <p className="text-sm sm:text-lg text-slate-600">Track your vegetable orders</p>
         </div>
 
         {error && (
@@ -94,12 +94,12 @@ export const CustomerOrders = () => {
             </Link>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             {orders.map((order) => (
-              <div key={order._id} className="rounded-xl border-2 border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
-                <div className="flex items-start justify-between mb-6">
+              <div key={order._id} className="rounded-xl border-2 border-slate-200 bg-white p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4 sm:mb-6">
                   <div>
-                    <h3 className="text-xl font-bold text-slate-900 mb-1">Order #{order._id.slice(-6).toUpperCase()}</h3>
+                    <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-1">Order #{order._id.slice(-6).toUpperCase()}</h3>
                     <p className="text-sm text-slate-500">from {order.merchantName}</p>
                     <p className="text-xs text-slate-400 mt-1">
                       Placed on {new Date(order.createdAt).toLocaleDateString('en-IN', {
@@ -111,14 +111,14 @@ export const CustomerOrders = () => {
                     </p>
                   </div>
                   <span
-                    className={`rounded-full px-4 py-1.5 text-xs font-semibold ${statusColors[order.status]}`}
+                    className={`rounded-full px-3 sm:px-4 py-1.5 text-xs font-semibold ${statusColors[order.status]}`}
                   >
                     {order.status.replace('_', ' ')}
                   </span>
                 </div>
 
                 {/* Order Timeline */}
-                <div className="mb-6 p-4 bg-slate-50 rounded-lg">
+                <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-slate-50 rounded-lg">
                   <OrderTimeline currentStatus={order.status} />
                 </div>
 
@@ -127,14 +127,14 @@ export const CustomerOrders = () => {
                   <h4 className="text-sm font-semibold text-slate-700 mb-3">Order Items</h4>
                   <div className="space-y-2">
                     {order.items.map((item, idx) => (
-                      <div key={idx} className="flex justify-between items-center py-2 border-b border-slate-100 last:border-0">
+                      <div key={idx} className="flex flex-col sm:flex-row sm:justify-between sm:items-center py-2 border-b border-slate-100 last:border-0 gap-1">
                         <div>
-                          <span className="font-medium text-slate-900">{item.productName}</span>
+                          <span className="font-medium text-slate-900 text-sm">{item.productName}</span>
                           <span className="text-sm text-slate-500 ml-2">
                             ({item.quantity} × {item.unit})
                           </span>
                         </div>
-                        <span className="font-semibold text-slate-900">₹{item.price * item.quantity}</span>
+                        <span className="font-semibold text-slate-900 text-sm">₹{item.price * item.quantity}</span>
                       </div>
                     ))}
                   </div>
@@ -144,14 +144,14 @@ export const CustomerOrders = () => {
                 {order.deliveryAddress && (
                   <div className="mb-4 p-3 bg-slate-50 rounded-lg">
                     <h4 className="text-xs font-semibold text-slate-500 mb-1">Delivery Address</h4>
-                    <p className="text-sm text-slate-700">
+                    <p className="text-sm text-slate-700 break-words">
                       {order.deliveryAddress.street}, {order.deliveryAddress.city}, {order.deliveryAddress.state} - {order.deliveryAddress.pincode}
                     </p>
                   </div>
                 )}
 
                 {/* Order Summary */}
-                <div className="flex items-center justify-between border-t-2 border-slate-200 pt-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t-2 border-slate-200 pt-4">
                   <div>
                     <p className="text-xs text-slate-500 mb-1">
                       Payment: <span className="font-medium text-slate-700">{order.paymentMethod}</span>
@@ -167,7 +167,7 @@ export const CustomerOrders = () => {
                   </div>
                   <div className="text-right">
                     <p className="text-xs text-slate-500 mb-1">Total Amount</p>
-                    <p className="text-2xl font-bold text-emerald-600">₹{order.totalAmount}</p>
+                    <p className="text-xl sm:text-2xl font-bold text-emerald-600">₹{order.totalAmount}</p>
                   </div>
                 </div>
               </div>
